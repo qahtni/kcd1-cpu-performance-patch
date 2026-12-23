@@ -8,7 +8,8 @@ rem What it does (nothing else):
 rem   1. Checks the game is closed.
 rem   2. Copies install\KCDPerf.asi (the patch), install\KCDPerf.ini (its settings, kept if you
 rem      already have one) and install\version.dll (Ultimate ASI Loader) to Bin\Win64, next to
-rem      KingdomCome.exe. A different version.dll that is already there is left alone.
+rem      KingdomCome.exe. The loader goes in twice, as version.dll and as dinput8.dll (reason below).
+rem      A different version.dll or dinput8.dll that is already there is left alone.
 rem   3. Copies the uninstaller to the game folder as CPUPerformancePatch-Uninstall.bat.
 rem No game file is changed. Windows needs no launch option: it loads version.dll from the game
 rem folder by itself. Files are recognised by their exact size in bytes.
@@ -39,6 +40,14 @@ if exist "%B%\KCDPerf.ini" (echo Settings: Bin\Win64\KCDPerf.ini is already ther
 copy /y "%SELF%\install\KCDPerf.ini" "%B%\KCDPerf.ini" >nul || goto :copyfail
 echo Settings: Bin\Win64\KCDPerf.ini copied.
 :loader
+rem The loader goes in twice: on some PCs another program loads the Windows version.dll first and ours is skipped
+rem (no KCDPerf.log, no error). The game also asks for dinput8.dll by name, so the same file under that name is the fallback.
+set "CUR2="
+if exist "%B%\dinput8.dll" call :size "%B%\dinput8.dll" CUR2
+if defined CUR2 if not "%CUR2%"=="%UAL_SIZE%" (echo Loader: Bin\Win64\dinput8.dll is already there and is a different file. Left alone.& goto :loader1)
+copy /y /b "%SELF%\install\version.dll" "%B%\dinput8.dll" >nul || goto :copyfail
+echo Loader: Bin\Win64\dinput8.dll copied, a second copy of the loader.
+:loader1
 set "CUR="
 if exist "%B%\version.dll" call :size "%B%\version.dll" CUR
 if defined CUR if not "%CUR%"=="%UAL_SIZE%" goto :foreign

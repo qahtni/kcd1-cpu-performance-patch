@@ -6,8 +6,8 @@ rem or from the extracted archive (it then finds the game the same way the insta
 rem the game folder onto this file).
 rem What it does:
 rem   1. Deletes Bin\Win64\KCDPerf.asi, KCDPerf.ini, KCDPerf.log and KCDPerf.cmd.
-rem   2. Deletes Bin\Win64\version.dll if it is the loader this mod installed and no other .asi
-rem      plugin is left in Bin\Win64 (another plugin would still need it).
+rem   2. Deletes Bin\Win64\version.dll and dinput8.dll if they are the loader this mod installed and
+rem      no other .asi plugin is left in Bin\Win64 (another plugin would still need them).
 rem   3. Deletes CPUPerformancePatch-Uninstall.bat from the game folder.
 title CPU Performance Patch - uninstall
 set "UAL_SIZE=@UAL_SIZE@"
@@ -24,14 +24,17 @@ tasklist /fi "imagename eq KingdomCome.exe" 2>nul | find /i "KingdomCome.exe" >n
 del /q "%B%\KCDPerf.asi" "%B%\KCDPerf.ini" "%B%\KCDPerf.log" "%B%\KCDPerf.cmd" "%B%\KCDPerf.frames" 2>nul
 if exist "%B%\KCDPerf.asi" (set "ERR=Could not delete Bin\Win64\KCDPerf.asi. Try right-click, Run as administrator." & goto :fail)
 echo Plugin: Bin\Win64\KCDPerf.asi removed.
-if not exist "%B%\version.dll" (echo Loader: no version.dll there.& goto :done)
-call :size "%B%\version.dll" CUR
-if not "%CUR%"=="%UAL_SIZE%" (echo Loader: Bin\Win64\version.dll is not the file this mod installs. Left alone.& goto :done)
 set "OTHER="
 if exist "%B%\*.asi" set "OTHER=1"
 if exist "%B%\scripts\*.asi" set "OTHER=1"
 if exist "%B%\plugins\*.asi" set "OTHER=1"
-if defined OTHER (echo Loader: another .asi plugin is still in Bin\Win64. version.dll left in place for it.& goto :done)
+set "CUR2="
+if exist "%B%\dinput8.dll" call :size "%B%\dinput8.dll" CUR2
+if "%CUR2%"=="%UAL_SIZE%" if not defined OTHER (del /q "%B%\dinput8.dll" 2>nul & echo Loader: Bin\Win64\dinput8.dll removed.)
+if not exist "%B%\version.dll" (echo Loader: no version.dll there.& goto :done)
+call :size "%B%\version.dll" CUR
+if not "%CUR%"=="%UAL_SIZE%" (echo Loader: Bin\Win64\version.dll is not the file this mod installs. Left alone.& goto :done)
+if defined OTHER (echo Loader: another .asi plugin is still in Bin\Win64. The loader is left in place for it.& goto :done)
 del /q "%B%\version.dll" "%B%\Ultimate-ASI-Loader-LICENSE.txt" 2>nul
 echo Loader: Bin\Win64\version.dll removed.
 

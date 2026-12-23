@@ -32,7 +32,7 @@ On the Windows PC at Very High, frames slower than 16.7 ms went from about 830 t
 
 - `install/KCDPerf.asi`: the patch. When the game starts it finds the shadow and texture code in `WHGame.dll` and changes it in memory only.
 - `install/KCDPerf.ini`: the settings, a text file with explanations.
-- `install/version.dll`: [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) 10.0.2 by ThirteenAG (MIT license, included). It loads `.asi` plugins.
+- `install/version.dll`: [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) 10.0.2 by ThirteenAG (MIT license, included). It loads `.asi` plugins. On Windows the installer also copies it as `dinput8.dll`, for PCs where `version.dll` alone does not load.
 - Installers and uninstallers for Windows and Steam Deck / Linux. They are plain text: open them in a text editor to see exactly what they do.
 
 ## Requirements
@@ -45,7 +45,7 @@ On the Windows PC at Very High, frames slower than 16.7 ms went from about 830 t
 
 - **Windows:** extract the archive anywhere and double-click **Install-Windows.bat**. It finds the game in your Steam libraries; if it can't, drag the game folder onto it.
 - **Steam Deck / Linux:** extract the archive, exit Steam, open a terminal in the extracted folder and run `bash Install-Linux-SteamDeck.sh`. It copies the files and sets the launch option and the Proton prefix override.
-- **By hand:** copy `install\KCDPerf.asi`, `install\KCDPerf.ini` and `install\version.dll` into `Bin\Win64` (the folder with `KingdomCome.exe`). Steam Deck / Linux only: set the launch options to `WINEDLLOVERRIDES="version=n,b" %command%`.
+- **By hand:** copy `install\KCDPerf.asi`, `install\KCDPerf.ini` and `install\version.dll` into `Bin\Win64` (the folder with `KingdomCome.exe`). Windows only: copy `version.dll` a second time as `dinput8.dll`. Steam Deck / Linux only: set the launch options to `WINEDLLOVERRIDES="version=n,b" %command%`.
 
 After starting the game, `Bin\Win64\KCDPerf.log` says `smart: on, periods 1/2/8/16`. The full instructions are in `README.txt` inside the archive.
 
@@ -67,13 +67,13 @@ If the free HD Sound Pack DLC is installed, the game unpacks a whole 45-74 MB so
 
 ## Uninstall
 
-`CPUPerformancePatch-Uninstall.bat` (Windows) or `bash CPUPerformancePatch-Uninstall.sh` (Steam Deck / Linux, Steam closed) in the game folder, or the uninstallers in the extracted archive. By hand: delete `KCDPerf.asi`, `KCDPerf.ini`, `KCDPerf.log` and `version.dll` from `Bin\Win64` (keep `version.dll` if you use other `.asi` mods).
+`CPUPerformancePatch-Uninstall.bat` (Windows) or `bash CPUPerformancePatch-Uninstall.sh` (Steam Deck / Linux, Steam closed) in the game folder, or the uninstallers in the extracted archive. By hand: delete `KCDPerf.asi`, `KCDPerf.ini`, `KCDPerf.log`, `version.dll` and `dinput8.dll` from `Bin\Win64` (keep the last two if you use other `.asi` mods).
 
 ## Compatibility and limits
 
 - Made for the Steam version 1.9.8. Tested on Windows 11 and on Linux with Proton (Bazzite).
 - Not tested: GOG and Epic copies (the plugin refuses code it does not recognise and logs it).
-- Works together with the author's other mods, installed in any order: [30 FPS Grass & Water Fix](https://github.com/qahtni/kcd1-30fps-grass-fix), [Native DLSS Support](https://github.com/qahtni/kcd1-dlss) and [Far Contact Shadows](https://github.com/qahtni/kcd1-far-contact-shadows). The plugin mods share one `version.dll`; each uninstaller removes it only when no other `.asi` plugin is left.
+- Works together with the author's other mods, installed in any order: [30 FPS Grass & Water Fix](https://github.com/qahtni/kcd1-30fps-grass-fix), [Native DLSS Support](https://github.com/qahtni/kcd1-dlss) and [Far Contact Shadows](https://github.com/qahtni/kcd1-far-contact-shadows). The plugin mods share the loader; each uninstaller removes it only when no other `.asi` plugin is left.
 - The far shadow patch needs the game's own setting `e_ShadowsSparseGSMUpdate` at 1, which is the default.
 
 ## Building from source

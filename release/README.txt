@@ -45,6 +45,8 @@ FILES IN THIS ARCHIVE
 - install\KCDPerf.ini: the settings, a text file with explanations.
 - install\version.dll: Ultimate ASI Loader 10.0.2 by ThirteenAG (MIT
   license, install\Ultimate-ASI-Loader-LICENSE.txt). It loads .asi plugins.
+  On Windows the installer also puts a second copy next to it as
+  dinput8.dll, for PCs where version.dll alone does not load.
 - Install-Windows.bat, Uninstall-Windows.bat
 - Install-Linux-SteamDeck.sh, Uninstall-Linux-SteamDeck.sh
   Plain text: open them in a text editor to see exactly what they do.
@@ -53,8 +55,9 @@ INSTALL (WINDOWS)
 1. Extract the archive anywhere, for example to Downloads.
 2. Double-click Install-Windows.bat in the extracted folder.
 It finds the game in your Steam libraries and copies KCDPerf.asi,
-KCDPerf.ini and version.dll to Bin\Win64. If it can't find the game, drag
-the game folder onto Install-Windows.bat. Windows needs no launch options.
+KCDPerf.ini and version.dll (also as dinput8.dll) to Bin\Win64. If it can't
+find the game, drag the game folder onto Install-Windows.bat. Windows needs
+no launch options.
 
 INSTALL ON STEAM DECK / LINUX
 1. Switch to Desktop Mode and extract the archive anywhere, for example to
@@ -85,7 +88,9 @@ To open the game folder: in Steam, right-click Kingdom Come: Deliverance >
 Manage > Browse local files.
 1. Copy install\KCDPerf.asi, install\KCDPerf.ini and install\version.dll
    into Bin\Win64 (the folder with KingdomCome.exe).
-2. Steam Deck / Linux only: set the game's launch options to
+2. Windows only: copy version.dll a second time and name the copy
+   dinput8.dll.
+3. Steam Deck / Linux only: set the game's launch options to
      WINEDLLOVERRIDES="version=n,b" %command%
    If there was something in the box already, keep it after %command%,
    for example: WINEDLLOVERRIDES="version=n,b" %command% -devmode
@@ -113,9 +118,9 @@ the game folder). On Windows it makes no measurable difference.
 
 OTHER MODS BY THE SAME AUTHOR
 All of them can be installed together, in any order: 30 FPS Grass & Water
-Fix, Native DLSS Support, Far Contact Shadows. The plugin mods share one
-version.dll. Each uninstaller removes it only when no other .asi plugin is
-left in Bin\Win64.
+Fix, Native DLSS Support, Far Contact Shadows. The plugin mods share the
+loader. Each uninstaller removes it only when no other .asi plugin is left
+in Bin\Win64.
 
 UNINSTALL
 - With the script: in the game folder, double-click
@@ -123,9 +128,10 @@ UNINSTALL
     bash CPUPerformancePatch-Uninstall.sh
   (Steam Deck / Linux, with Steam closed). Uninstall-Windows.bat /
   Uninstall-Linux-SteamDeck.sh in the extracted archive do the same.
-- By hand: delete KCDPerf.asi, KCDPerf.ini, KCDPerf.log and version.dll from
-  Bin\Win64 (keep version.dll if you use other .asi mods). On Linux also
-  remove WINEDLLOVERRIDES="version=n,b" from the launch options.
+- By hand: delete KCDPerf.asi, KCDPerf.ini, KCDPerf.log, version.dll and
+  dinput8.dll from Bin\Win64 (keep the last two if you use other .asi mods).
+  On Linux also remove WINEDLLOVERRIDES="version=n,b" from the launch
+  options.
 
 GOOD TO KNOW
 - Made for the Steam version 1.9.8. On any other version the plugin finds
@@ -133,8 +139,8 @@ GOOD TO KNOW
 - The far shadow patch needs the game's own setting e_ShadowsSparseGSMUpdate
   at 1, which is the default.
 - Works next to other mods; pak mods and the Mods folder are not involved.
-  If you already use another ASI loader as version.dll, the installer leaves
-  it alone and the patch loads through it.
+  If you already use another ASI loader as version.dll or dinput8.dll, the
+  installer leaves it alone and the patch loads through it.
 - Tested on Windows 11 and on Linux with Proton (Bazzite).
 
 CHANGES
