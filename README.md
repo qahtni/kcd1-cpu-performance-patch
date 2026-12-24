@@ -2,6 +2,8 @@
 
 A small plugin for **Kingdom Come: Deliverance** (the first game) that removes wasted processor work in towns: far sun shadows that are redrawn far more often than needed, and a texture search that never finds anything. Windows, Steam Deck and Linux. No game file is changed.
 
+**This is a beta (BETA 1).** It was measured with recorded rides through Rattay and with long flights over the whole map, but it has not been played normally for long yet. If you see a problem, please open an issue and attach `Bin\Win64\KCDPerf.log`.
+
 ## What it does
 
 In towns the game is held back by the processor, not the graphics card: one thread prepares every draw call, and a large share of them are for shadows that are far away.
@@ -28,7 +30,7 @@ On the Windows PC at Very High, frames slower than 16.7 ms went from about 830 t
 
 ## Download
 
-`CPUPerformancePatch-1.0.0.7z` from the Releases page. It contains:
+`CPUPerformancePatch-BETA-1.7z` from the Releases page. It contains:
 
 - `install/KCDPerf.asi`: the patch. When the game starts it finds the shadow and texture code in `WHGame.dll` and changes it in memory only.
 - `install/KCDPerf.ini`: the settings, a text file with explanations.
@@ -82,7 +84,7 @@ Needs mingw-w64 (x86_64-w64-mingw32-gcc).
 
 ```sh
 src/build.sh                                                        # -> src/out/KCDPerf.asi
-release/build_release.sh /path/to/dinput8.dll /path/to/UAL-LICENSE   # -> dist/CPUPerformancePatch-1.0.0.7z
+release/build_release.sh /path/to/dinput8.dll /path/to/UAL-LICENSE   # -> dist/CPUPerformancePatch-BETA-1.7z
 bash release/test_linux_install.sh dist/single/CPUPerformancePatch  # installer tests against fake Steam setups
 ```
 

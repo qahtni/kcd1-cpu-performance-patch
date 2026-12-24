@@ -1,6 +1,11 @@
-CPU PERFORMANCE PATCH 1.0.0
+CPU PERFORMANCE PATCH BETA 1
 Kingdom Come: Deliverance (Steam, 1.9.8)
 Author: mrtaxerman
+
+THIS IS A BETA
+It was measured with recorded rides through Rattay and with long flights over
+the whole map, but it has not been played normally for long yet. If you see a
+problem, please report it and attach Bin\Win64\KCDPerf.log.
 
 In towns the game is held back by the processor, not the graphics card: one
 thread prepares every draw call, and a large share of them are for shadows
@@ -155,5 +160,5 @@ GOOD TO KNOW
 - Tested on Windows 11 and on Linux with Proton (Bazzite).
 
 CHANGES
-1.0.0
-- First release.
+BETA 1
+- First public beta.

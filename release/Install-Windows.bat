@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-rem CPU Performance Patch 1.0.0 - installer for Windows.
+rem CPU Performance Patch BETA 1 - installer for Windows.
 rem Double-click it in the extracted archive, wherever that is (for example Downloads).
 rem It finds the game itself: in every Steam library, else in the GOG Galaxy and Epic default
 rem folders. To pick a folder yourself, drag the game folder onto this file.
@@ -21,7 +21,7 @@ set "UAL_SIZE=@UAL_SIZE@"
 set "SELF=%~dp0"
 set "SELF=%SELF:~0,-1%"
 set "ARG=%~1"
-echo CPU Performance Patch 1.0.0 - install
+echo CPU Performance Patch BETA 1 - install
 call :findgame
 if not defined GAME goto :nogame
 echo Game folder: "%GAME%"

@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-rem CPU Performance Patch 1.0.0 - uninstaller for Windows.
+rem CPU Performance Patch BETA 1 - uninstaller for Windows.
 rem Works from the game folder (the installer leaves a copy there as CPUPerformancePatch-Uninstall.bat)
 rem or from the extracted archive (it then finds the game the same way the installer does; or drag
 rem the game folder onto this file).
@@ -14,7 +14,7 @@ set "UAL_SIZE=@UAL_SIZE@"
 set "SELF=%~dp0"
 set "SELF=%SELF:~0,-1%"
 set "ARG=%~1"
-echo CPU Performance Patch 1.0.0 - uninstall
+echo CPU Performance Patch BETA 1 - uninstall
 call :findgame
 if not defined GAME goto :nogame
 echo Game folder: "%GAME%"

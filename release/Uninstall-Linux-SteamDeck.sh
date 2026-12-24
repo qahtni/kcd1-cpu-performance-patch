@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CPU Performance Patch 1.0.0 - uninstaller for Steam Deck / Linux (Proton).
+# CPU Performance Patch BETA 1 - uninstaller for Steam Deck / Linux (Proton).
 #   bash CPUPerformancePatch-Uninstall.sh            (in the game folder, put there by the installer)
 #   bash Uninstall-Linux-SteamDeck.sh [game folder] (in the extracted archive)
 # What it does (nothing else):
@@ -78,7 +78,7 @@ prefix_busy() {
 }
 
 SELF=$(cd "$(dirname "$0")" && pwd -P)
-echo "CPU Performance Patch 1.0.0 - uninstall"
+echo "CPU Performance Patch BETA 1 - uninstall"
 if [ $# -ge 1 ]; then
   is_game "$1" || die "No Kingdom Come: Deliverance in $1 (it needs Bin/Win64/KingdomCome.exe)."
   GAME=$(cd "$1" && pwd -P)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CPU Performance Patch 1.0.0 - installer for Steam Deck / Linux (Proton).
+# CPU Performance Patch BETA 1 - installer for Steam Deck / Linux (Proton).
 #   bash Install-Linux-SteamDeck.sh [game folder]
 # Run it from the extracted archive, wherever that is (for example Downloads).
 # It finds the game itself: in every Steam library (native and Flatpak Steam, SD cards and other
@@ -143,7 +143,7 @@ keep_textures() {  # the optional part: off, unless the user says yes
 }
 
 SELF=$(cd "$(dirname "$0")" && pwd -P)
-echo "CPU Performance Patch 1.0.0 - install"
+echo "CPU Performance Patch BETA 1 - install"
 if [ $# -ge 1 ]; then
   is_game "$1" || die "No Kingdom Come: Deliverance in $1 (it needs Bin/Win64/KingdomCome.exe)."
   GAME=$(cd "$1" && pwd -P)

@@ -1,4 +1,4 @@
-/* KCDPerf 1.0.0 - performance plugin (ASI) for Kingdom Come: Deliverance (KCD1), Steam 1.9.8 WHGame.dll.
+/* KCDPerf BETA 1 - performance plugin (ASI) for Kingdom Come: Deliverance (KCD1), Steam 1.9.8 WHGame.dll.
  * The code sites in WHGame.dll are found by byte signatures; each must match exactly once, otherwise nothing is changed,
  * so other builds of the game either work or are left untouched.
  * Files, all next to the .asi: KCDPerf.ini (read at start), KCDPerf.cmd (polled every 0.2 s, deleted after it ran),
@@ -24,7 +24,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
-#define TITLE "KCDPerf 1.0.0"
+#define TITLE "KCDPerf BETA 1"
 #define FR_SKIP    0xa3             /* ShadowMapFrustum: byte, 1 = this frame reuses the old shadow map (sparse update) */
 #define FR_LOD     0x1074           /* ShadowMapFrustum::nShadowMapLod */
 #define FR_TYPE    0x0              /* ShadowMapFrustum::m_eFrustumType (int): 0 = dynamic cascade, 1 = "dynamic distance" = this
