@@ -17,6 +17,8 @@
 #      rewrites its settings file when it exits. If Steam is running, the installer asks you to close
 #      it, or tells you what to type into the launch options yourself. Backup kept.
 #   5. Copies the uninstaller to the game folder as CPUPerformancePatch-Uninstall.sh.
+#   6. If the graphics card has 8 GB of video memory or more: asks whether to turn on the optional
+#      part "keep textures loaded" (KeepTextures in KCDPerf.ini). On the Steam Deck it stays off.
 # No game file is changed.
 set -u
 
@@ -85,6 +87,59 @@ prefix_busy() {  # is a wineserver of this prefix still alive? (it rewrites user
     tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qxF "WINEPREFIX=$1" && return 0
   done
   return 1
+}
+
+SYS=${KCP_SYS:-/sys}   # KCP_SYS: only for the tests
+is_deck() { case "$(cat "$SYS/class/dmi/id/product_name" 2>/dev/null)" in Jupiter|Galileo) return 0;; esac; return 1; }
+vram_mb() {  # video memory of the biggest graphics card in MB, 0 = could not be read
+  local f v max=0
+  for f in "$SYS"/class/drm/card*/device/mem_info_vram_total; do   # AMD
+    v=$(cat "$f" 2>/dev/null); [[ "$v" =~ ^[0-9]+$ ]] && v=$((v / 1048576)) && [ "$v" -gt "$max" ] && max=$v
+  done
+  for v in $(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null); do   # NVIDIA
+    [[ "$v" =~ ^[0-9]+$ ]] && [ "$v" -gt "$max" ] && max=$v
+  done
+  echo "$max"
+}
+keep_on() {  # is KeepTextures on in KCDPerf.ini? (last line wins; "trim 0" is its first name)
+  tr -d '\r' < "$1" | awk '{l = tolower($0)}
+    match(l, /^[ \t]*keeptextures[ \t=]+/) {v = substr(l, RLENGTH + 1); on = !(v == "" || v ~ /^(0|n|f|of)/)}
+    match(l, /^[ \t]*trim[ \t=]+/) {on = substr(l, RLENGTH + 1, 1) == "0"}
+    END {exit !on}'
+}
+keep_set() {  # KeepTextures = 1 as the last line of KCDPerf.ini, everything else unchanged
+  { LC_ALL=C grep -viE '^[[:space:]]*(KeepTextures|trim)[[:space:]=]' "$1"; printf 'KeepTextures = 1\r\n'; } > "$1.tmp" && cat "$1.tmp" > "$1" && rm -f "$1.tmp"
+}
+keep_textures() {  # the optional part: off, unless the user says yes
+  local ini=$B/KCDPerf.ini mb gb a
+  if keep_on "$ini"; then echo "Keep textures loaded: already on in KCDPerf.ini."; return; fi
+  if is_deck; then echo "Keep textures loaded: off (Steam Deck)."; return; fi
+  mb=$(vram_mb); gb=$(((mb + 512) / 1024))
+  if [ "$mb" -gt 0 ] && [ "$mb" -lt 7680 ]; then
+    echo "Keep textures loaded: off. It needs a graphics card with 8 GB, this one has $gb GB."; return
+  fi
+  if [ ! -t 0 ]; then
+    echo "Keep textures loaded: off. To turn it on: KeepTextures = 1 in Bin/Win64/KCDPerf.ini."; return
+  fi
+  echo
+  echo "QUESTION: KEEP TEXTURES LOADED?"
+  echo "This optional part gives more fps in towns (6 to 10 % on top of the rest). The game then uses"
+  echo "about 3 GB more video memory: 7 to 7.5 GB in total at 1080p, about 9 GB at 4K."
+  if [ "$mb" = 0 ]; then
+    echo "Your graphics card's memory could not be read. Say yes only if it has 8 GB or more."
+  elif [ "$gb" -lt 10 ]; then
+    echo "Your graphics card has $gb GB. That is tight at 1080p and not enough at 4K. If the game stutters, turn it off again."
+  else
+    echo "Your graphics card has $gb GB, that is enough."
+  fi
+  while :; do
+    read -r -p "Turn it on? Type Y or N and press Enter: " a || { echo; a=n; }
+    case $a in
+      y|Y|yes|Yes|YES) keep_set "$ini" && echo "Keep textures loaded: ON." || echo "Could not change KCDPerf.ini."; break;;
+      n|N|no|No|NO) echo "Keep textures loaded: off."; break;;
+    esac
+  done
+  echo "To change it later: KeepTextures = 0 or 1 in Bin/Win64/KCDPerf.ini."
 }
 
 SELF=$(cd "$(dirname "$0")" && pwd -P)
@@ -194,6 +249,9 @@ fi
 
 cp -f "$SELF/Uninstall-Linux-SteamDeck.sh" "$GAME/CPUPerformancePatch-Uninstall.sh" &&
   echo "Uninstaller copied to the game folder: CPUPerformancePatch-Uninstall.sh"
+
+# 4. The optional part
+keep_textures
 echo
-echo "Done. Start the game. Bin/Win64/KCDPerf.log then says \"smart: on\". Settings: Bin/Win64/KCDPerf.ini (a text file)."
+echo "Done. Start the game. Bin/Win64/KCDPerf.log then says \"FarShadows on\". Settings: Bin/Win64/KCDPerf.ini (a text file)."
 echo "If that file does not appear, the loader did not start: see README.txt."

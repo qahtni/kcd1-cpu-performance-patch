@@ -8,7 +8,7 @@ In towns the game is held back by the processor, not the graphics card: one thre
 
 **1. Far shadows (on by default).** The sun's shadows are drawn in rings around you ("cascades"). The game redraws the two outer rings, everything further than about 27 m, together on every second frame: one frame is cheap, the next one is expensive. With the patch the outer rings are redrawn every 8th and every 16th frame, never both in the same frame, and at once when you move or turn far enough to need it. Near shadows are untouched and still redrawn every frame.
 
-**2. Texture loading (off by default).** On almost every texture load the game searches its whole list of loaded textures for one to throw out, and that search never finds anything it can use. `trim 0` skips the search. Textures then stay loaded until the game's own memory limit steps in, so the game uses about 3 GB more video memory. Suggested for cards with 12 GB or more.
+**2. Keep textures loaded (off by default).** On almost every texture load the game searches its whole list of loaded textures for one to throw out, and that search never finds anything it can use. `KeepTextures = 1` skips the search. Textures then stay loaded until the game's own memory limit steps in, so the game uses about 3 GB more video memory. Flying over the whole map for 25 minutes at 1080p it went up to 7.2 GB in total within six minutes and stayed there (4.2 GB without this part); at 4K it stayed at 8.8 GB. For cards with 8 GB or more; 8 GB is tight at 1080p and not enough at 4K. The installer asks when the card has 8 GB or more; on the Steam Deck it stays off.
 
 How it works in detail: [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 
@@ -19,12 +19,12 @@ Riding through Rattay, the same recorded ride each time, 1080p:
 | Machine | Settings | Game | Shadow part | Both parts |
 |---|---|---|---|---|
 | Windows, Ryzen 7 5800X3D + RTX 4070 | Very High preset | 90 fps | 112 fps (+24 %) | 119 fps (+32 %) |
-| Linux (Bazzite, Proton), Radeon RX 9070 XT | high | 71 fps | 82 fps (+15 %) | 91 fps (+27 %) |
+| Linux (Bazzite, Proton), Radeon RX 9070 XT | high | 85 fps | 93 fps (+10 %) | 102 fps (+21 %) |
 | Windows, same PC | Low preset | 177 fps | not measured | 189 fps (+7 %) |
 
 On the Windows PC at Very High, frames slower than 16.7 ms went from about 830 to about 100 with the shadow part and about 20 with both parts (of 8200). Where the graphics card is the limit (open country, 4K) the gain is small.
 
-**What you may notice:** the far shadows follow the sun and moving things in steps of 8 or 16 frames. Shadows of people and animals further than about 27 m away can move a little less smoothly. `stagger 2,4,16` in `KCDPerf.ini` is gentler and about 3 % slower.
+**What you may notice:** the far shadows follow the sun and moving things in steps of 8 or 16 frames. Shadows of people and animals further than about 27 m away can move a little less smoothly. `FarShadowFrames = 2,4,16` in `KCDPerf.ini` is gentler and about 3 % slower.
 
 ## Download
 
@@ -43,11 +43,11 @@ On the Windows PC at Very High, frames slower than 16.7 ms went from about 830 t
 
 ## Install
 
-- **Windows:** extract the archive anywhere and double-click **Install-Windows.bat**. It finds the game in your Steam libraries; if it can't, drag the game folder onto it.
-- **Steam Deck / Linux:** extract the archive, exit Steam, open a terminal in the extracted folder and run `bash Install-Linux-SteamDeck.sh`. It copies the files and sets the launch option and the Proton prefix override.
+- **Windows:** extract the archive anywhere and double-click **Install-Windows.bat**. It finds the game in your Steam libraries; if it can't, drag the game folder onto it. If the graphics card has 8 GB or more it asks about part 2 (Y or N).
+- **Steam Deck / Linux:** extract the archive, exit Steam, open a terminal in the extracted folder and run `bash Install-Linux-SteamDeck.sh`. It copies the files and sets the launch option and the Proton prefix override. If the graphics card has 8 GB or more it asks about part 2, except on the Steam Deck.
 - **By hand:** copy `install\KCDPerf.asi`, `install\KCDPerf.ini` and `install\version.dll` into `Bin\Win64` (the folder with `KingdomCome.exe`). Windows only: copy `version.dll` a second time as `dinput8.dll`. Steam Deck / Linux only: set the launch options to `WINEDLLOVERRIDES="version=n,b" %command%`.
 
-After starting the game, `Bin\Win64\KCDPerf.log` says `smart: on, periods 1/2/8/16`. The full instructions are in `README.txt` inside the archive.
+After starting the game, `Bin\Win64\KCDPerf.log` has a line `settings: FarShadows on, FarShadowFrames 2,8,16, KeepTextures off` (or `on`). The full instructions are in `README.txt` inside the archive.
 
 ## Settings
 
@@ -55,11 +55,11 @@ After starting the game, `Bin\Win64\KCDPerf.log` says `smart: on, periods 1/2/8/
 
 | Line | Meaning |
 |---|---|
-| `smart 1` | far shadow patch on (`smart 0` = off) |
-| `stagger 2,8,16` | redraw shadow rings 2, 3 and 4 every 2nd, 8th and 16th frame (the game: `2,2,2`) |
-| `trim 1` | texture search like the game (`trim 0` = skip it, about 3 GB more video memory) |
+| `FarShadows = 1` | far shadow patch on (`0` = off, like the game) |
+| `FarShadowFrames = 2,8,16` | redraw shadow rings 2, 3 and 4 every 2nd, 8th and 16th frame (the game: `2,2,2`) |
+| `KeepTextures = 0` | texture search like the game (`1` = skip it, about 3 GB more video memory) |
 
-Everything off, same as the game: `smart 0`, `stagger 2,2,2`, `trim 1`. Without the file the plugin uses the values in the table.
+The file explains each one. Everything off, same as the game: `FarShadows = 0` and `KeepTextures = 0`. Without the file the plugin uses the values in the table. The first names of these settings (`smart`, `stagger`, `trim`) still work in an older `KCDPerf.ini`.
 
 ## Steam Deck / Linux: the HD Sound Pack
 

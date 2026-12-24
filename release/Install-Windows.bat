@@ -11,6 +11,8 @@ rem      already have one) and install\version.dll (Ultimate ASI Loader) to Bin\
 rem      KingdomCome.exe. The loader goes in twice, as version.dll and as dinput8.dll (reason below).
 rem      A different version.dll or dinput8.dll that is already there is left alone.
 rem   3. Copies the uninstaller to the game folder as CPUPerformancePatch-Uninstall.bat.
+rem   4. If the graphics card has 8 GB of video memory or more: asks whether to turn on the optional
+rem      part "keep textures loaded" (KeepTextures in KCDPerf.ini).
 rem No game file is changed. Windows needs no launch option: it loads version.dll from the game
 rem folder by itself. Files are recognised by their exact size in bytes.
 title CPU Performance Patch - install
@@ -61,9 +63,10 @@ echo         If it is an ASI loader, the patch loads through it. Check Bin\Win64
 
 :uninstaller
 copy /y "%SELF%\Uninstall-Windows.bat" "%GAME%\CPUPerformancePatch-Uninstall.bat" >nul && echo Uninstaller copied to the game folder: CPUPerformancePatch-Uninstall.bat
+call :keeptextures
 echo.
 echo Done. No launch options are needed on Windows. Start the game.
-echo Bin\Win64\KCDPerf.log then says "smart: on". Settings: Bin\Win64\KCDPerf.ini (a text file).
+echo Bin\Win64\KCDPerf.log then says "FarShadows on". Settings: Bin\Win64\KCDPerf.ini (a text file).
 echo.
 pause
 exit /b 0
@@ -88,6 +91,38 @@ exit /b 1
 
 :size
 set "%~2=%~z1"
+exit /b
+
+rem The optional part: off, unless the user says yes. "trim 0" is the first name of KeepTextures = 1.
+:keeptextures
+set "INI=%B%\KCDPerf.ini"
+findstr /r /i /c:"^ *KeepTextures *=* *1" /c:"^ *trim *=* *0" "%INI%" >nul 2>nul && (echo Keep textures loaded: already on in KCDPerf.ini.& exit /b)
+rem Video memory of the biggest graphics card, from the driver's registry entry, in units of 256 MB (0 = could not be read).
+set "VU=0"
+for /f "tokens=3" %%V in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}" /s /v HardwareInformation.qwMemorySize 2^>nul ^| find "REG_QWORD"') do call :vram %%V
+set /a GB=(VU+2)/4
+if %VU% gtr 0 if %VU% lss 30 (echo Keep textures loaded: off. It needs a graphics card with 8 GB, this one has %GB% GB.& exit /b)
+echo.
+echo QUESTION: KEEP TEXTURES LOADED?
+echo This optional part gives more fps in towns (6 to 10 %% on top of the rest). The game then uses
+echo about 3 GB more video memory: 7 to 7.5 GB in total at 1080p, about 9 GB at 4K.
+if %VU% equ 0 echo Your graphics card's memory could not be read. Say yes only if it has 8 GB or more.
+if %VU% gtr 0 if %GB% lss 10 echo Your graphics card has %GB% GB. That is tight at 1080p and not enough at 4K. If the game stutters, turn it off again.
+if %GB% geq 10 echo Your graphics card has %GB% GB, that is enough.
+choice /c YN /n /m "Turn it on? Press Y or N: "
+if not "%errorlevel%"=="1" (echo Keep textures loaded: off.& goto :keepend)
+findstr /v /r /i /c:"^ *KeepTextures[ =]" /c:"^ *trim[ =]" "%INI%" > "%INI%.tmp"
+>>"%INI%.tmp" echo KeepTextures = 1
+move /y "%INI%.tmp" "%INI%" >nul && echo Keep textures loaded: ON.|| echo Could not change KCDPerf.ini.
+:keepend
+echo To change it later: KeepTextures = 0 or 1 in Bin\Win64\KCDPerf.ini.
+exit /b
+:vram
+set "H=%~1"
+set "H=%H:~2,-7%"
+if not defined H exit /b
+set /a N=0x%H%
+if %N% gtr %VU% set "VU=%N%"
 exit /b
 
 rem Game folder search: around this file, the dragged folder, Steam libraries, GOG/Epic defaults.

@@ -22,7 +22,7 @@ The "empty list forbids the next skip" jump is removed (6 bytes), because the pl
 
 ## The texture search
 
-`CPlanningTextureStreamer::TrimTexture` walks the whole list of trimmable textures looking for one in the same pool, on nearly every mip request, because the pool probe before it can never succeed in this build. `trim 0` makes the function return "nothing found" at once (one aligned 8-byte write). The request then takes the normal allocation path, and the streamer's own memory-pressure trimming still works. The texture pool then fills up to its limit instead of staying about 3 GB below it.
+`CPlanningTextureStreamer::TrimTexture` walks the whole list of trimmable textures looking for one in the same pool, on nearly every mip request, because the pool probe before it can never succeed in this build. `KeepTextures = 1` makes the function return "nothing found" at once (one aligned 8-byte write). The request then takes the normal allocation path, and the streamer's own memory-pressure trimming still works. The texture pool then fills up to its limit instead of staying about 3 GB below it.
 
 ## What was tried and left out
 

@@ -15,12 +15,15 @@ the patch the outer rings are redrawn every 8th and every 16th frame, never
 both in the same frame, and at once when you move or turn far enough to
 need it. Near shadows are untouched and still redrawn every frame.
 
-2. TEXTURE LOADING (off by default, for graphics cards with a lot of memory)
+2. KEEP TEXTURES LOADED (off by default, for graphics cards with 8 GB or more)
 On almost every texture load the game searches its whole list of loaded
 textures for one to throw out, and that search never finds anything it can
-use. Setting "trim 0" skips the search. Textures then stay loaded until the
-game's own memory limit steps in, so the game uses about 3 GB more video
-memory. Suggested for cards with 12 GB or more.
+use. With "KeepTextures = 1" the search is skipped. Textures then stay
+loaded until the game's own memory limit steps in, so the game uses about
+3 GB more video memory: 7 to 7.5 GB in total at 1080p, about 9 GB at 4K.
+With an 8 GB card that is tight at 1080p and too much at 4K. The installer
+asks if you want this part when your card has 8 GB or more. On the Steam
+Deck it stays off.
 
 MEASURED
 Riding through Rattay, the same recorded ride each time, 1080p:
@@ -28,15 +31,15 @@ Riding through Rattay, the same recorded ride each time, 1080p:
     90 fps  ->  112 fps with the shadow part (+24 %)  ->  119 fps with both parts (+32 %)
     frames slower than 16.7 ms: about 830  ->  about 100  ->  about 20 (of 8200)
 - Linux (Bazzite, Proton), Radeon RX 9070 XT, high settings:
-    71 fps  ->  82 fps with the shadow part  ->  91 fps with both parts
+    85 fps  ->  93 fps with the shadow part (+10 %)  ->  102 fps with both parts (+21 %)
 - Windows, Low preset: 177 fps -> 189 fps (few far shadows to save there).
 Where the graphics card is the limit (open country, 4K) the gain is small.
 
 WHAT YOU MAY NOTICE
 The far shadows follow the sun and moving things in steps of 8 or 16 frames.
 Shadows of people and animals further than about 27 m away can move a
-little less smoothly. If that bothers you, set "stagger 2,4,16" in
-KCDPerf.ini (about 3 % slower).
+little less smoothly. If that bothers you, set "FarShadowFrames = 2,4,16"
+in KCDPerf.ini (about 3 % slower).
 
 FILES IN THIS ARCHIVE
 - install\KCDPerf.asi: the patch, a small plugin. When the game starts it
@@ -54,6 +57,8 @@ FILES IN THIS ARCHIVE
 INSTALL (WINDOWS)
 1. Extract the archive anywhere, for example to Downloads.
 2. Double-click Install-Windows.bat in the extracted folder.
+3. If your graphics card has 8 GB or more, it asks if you want to keep
+   textures loaded (part 2 above). Press Y or N.
 It finds the game in your Steam libraries and copies KCDPerf.asi,
 KCDPerf.ini and version.dll (also as dinput8.dll) to Bin\Win64. If it can't
 find the game, drag the game folder onto Install-Windows.bat. Windows needs
@@ -67,6 +72,9 @@ INSTALL ON STEAM DECK / LINUX
    type
      bash Install-Linux-SteamDeck.sh
    and press Enter.
+4. If your graphics card has 8 GB or more, it asks if you want to keep
+   textures loaded (part 2 above). Type Y or N. On the Steam Deck there is
+   no question and this part stays off.
 It finds the game in every Steam library (SD card included, also Flatpak
 Steam) and in ~/Games (Heroic, Lutris), copies the three files to Bin/Win64
 and tells Proton to load version.dll from the game folder. Proton prefers
@@ -96,17 +104,20 @@ Manage > Browse local files.
    for example: WINEDLLOVERRIDES="version=n,b" %command% -devmode
 
 CHECK THAT IT WORKS
-After starting the game, Bin\Win64\KCDPerf.log says
-"smart: on, periods 1/2/8/16".
+After starting the game, Bin\Win64\KCDPerf.log has a line
+"settings: FarShadows on, FarShadowFrames 2,8,16, KeepTextures off"
+(or "KeepTextures on" if you turned that part on).
 
 SETTINGS (Bin\Win64\KCDPerf.ini, read when the game starts)
-  smart 1          far shadow patch on (smart 0 = off)
-  stagger 2,8,16   redraw the shadow rings 2, 3 and 4 every 2nd, 8th and
-                   16th frame (the game: 2,2,2)
-  trim 1           texture search like the game (trim 0 = skip it, about
-                   3 GB more video memory)
-Everything off, same as the game: smart 0, stagger 2,2,2, trim 1.
-Without the file the plugin uses the values above.
+  FarShadows = 1            far shadow patch on (0 = off, like the game)
+  FarShadowFrames = 2,8,16  redraw the shadow rings 2, 3 and 4 every 2nd,
+                            8th and 16th frame (the game: 2,2,2)
+  KeepTextures = 0          texture search like the game (1 = skip it,
+                            about 3 GB more video memory)
+The file explains each one. Everything off, same as the game:
+FarShadows = 0 and KeepTextures = 0. Without the file the plugin uses the
+values above. The first names of these settings (smart, stagger, trim)
+still work in an older KCDPerf.ini.
 
 STEAM DECK / LINUX: THE HD SOUND PACK
 If the free "HD Sound Pack" DLC is installed, the game unpacks a whole

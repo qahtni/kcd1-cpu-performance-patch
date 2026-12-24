@@ -3,7 +3,11 @@
  * so other builds of the game either work or are left untouched.
  * Files, all next to the .asi: KCDPerf.ini (read at start), KCDPerf.cmd (polled every 0.2 s, deleted after it ran),
  * KCDPerf.log (what the plugin did). Both command files hold one command per line; '#', ';' and '[' start a comment line.
- * Commands:
+ * Settings in KCDPerf.ini (upper or lower case, "name = value" or "name value"):
+ *   FarShadows 0|1         1: smart 1 with the periods of FarShadowFrames; 0: smart 0 and stagger 2,2,2 = the stock game
+ *   FarShadowFrames a,b,c  the periods, same as stagger; only stored while FarShadows is 0
+ *   KeepTextures 0|1       1 = trim 0, 0 = trim 1
+ * Commands (the settings' first names, still accepted in KCDPerf.ini, and tuning values):
  *   stagger a,b,c   update period in frames of sun shadow cascades 2,3,4 (1-64; stock 2,2,2; needs e_ShadowsSparseGSMUpdate 1)
  *   smart 0|1       1: the plugin decides per frame which far cascade is redrawn: a skipped cascade also keeps its old
  *                   projection (stock recomputes it every frame), and a cascade is redrawn early (but not more often than
@@ -31,6 +35,14 @@ void *memcpy(void *d, const void *s, size_t n) { BYTE *a = d; const BYTE *b = s;
 void *memset(void *d, int c, size_t n) { BYTE *a = d; while (n--) *a++ = (BYTE)c; return d; }
 static int same(const BYTE *a, const BYTE *b, SIZE_T n) { while (n--) if (*a++ != *b++) return 0; return 1; }
 static int starts(const char *s, const char *p) { while (*p) if (*s++ != *p++) return 0; return 1; }
+static char *setting(char *s, const char *name)   /* the value of "Name = value" / "name value" (name given in lower case), NULL = another line */
+{
+    while (*name) { char c = *s++; if (c >= 'A' && c <= 'Z') c = (char)(c + 32); if (c != *name++) return NULL; }
+    if (*s != ' ' && *s != '\t' && *s != '=') return NULL;
+    while (*s == ' ' || *s == '\t' || *s == '=') s++;
+    return s;
+}
+static int is_on(const char *v) { return !(*v == 0 || *v == '0' || *v == 'n' || *v == 'N' || *v == 'f' || *v == 'F' || ((*v == 'o' || *v == 'O') && (v[1] == 'f' || v[1] == 'F'))); }   /* 0, no, false, off */
 
 /* ---- log ---- */
 static WCHAR g_dir[MAX_PATH + 8], g_log_path[MAX_PATH + 32], g_cmd_path[MAX_PATH + 32], g_ini_path[MAX_PATH + 32], g_frames_path[MAX_PATH + 32];
@@ -298,12 +310,25 @@ static void trim_set(int stock)
 static volatile LONG g_cfreeze, g_frz_ts;
 static volatile LONG g_frz_bias, g_frz_fmt, g_frz_ox, g_frz_oy, g_frz_gen;
 
+/* ---- settings by their descriptive names ---- */
+static char g_far_frames[32] = "2,8,16"; static int g_far_on = 1;
+static void far_apply(void) { if (g_far_on) { stagger_set(g_far_frames); smart_set("1"); } else { smart_set("0"); stagger_set("2,2,2"); } }
+static void settings_log(void)
+{
+    LOG(log_s("settings: FarShadows "); log_s(g_smart ? "on" : "off"); log_s(", FarShadowFrames "); log_u((ULONGLONG)g_period[2]); log_s(","); log_u((ULONGLONG)g_period[3]); log_s(","); log_u((ULONGLONG)g_period[4]);
+        log_s(", KeepTextures "); log_s(g_trim_off ? "on" : "off"));
+}
+
 /* ---- commands ---- */
 static void run_line(char *p)
 {
+    char *v;
     while (*p == ' ' || *p == '\t') p++;
     if (!*p || *p == '#' || *p == ';' || *p == '[') return;
-    if (starts(p, "stagger")) { p += 7; while (*p == ' ' || *p == '=') p++; stagger_set(p); }
+    if ((v = setting(p, "farshadows")) != NULL) { g_far_on = is_on(v); far_apply(); }
+    else if ((v = setting(p, "farshadowframes")) != NULL) { int i = 0; while (v[i] && i < (int)sizeof g_far_frames - 1) { g_far_frames[i] = v[i]; i++; } g_far_frames[i] = 0; if (g_far_on) stagger_set(g_far_frames); }
+    else if ((v = setting(p, "keeptextures")) != NULL) trim_set(!is_on(v));
+    else if (starts(p, "stagger")) { p += 7; while (*p == ' ' || *p == '=') p++; stagger_set(p); }
     else if (starts(p, "spread")) { p += 6; while (*p == ' ' || *p == '=') p++; g_spread = *p != '0'; LOG(log_s("spread: "); log_s(g_spread ? "on" : "off")); }
     else if (starts(p, "smart")) { p += 5; while (*p == ' ' || *p == '=') p++; smart_set(p); }
     else if (starts(p, "near")) { int n = 0; p += 4; while (*p == ' ' || *p == '=') p++; while (*p >= '0' && *p <= '9') n = n * 10 + (*p++ - '0'); g_period[1] = n < 1 ? 1 : n > 8 ? 8 : n; LOG(log_s("near: cascade 1 update every "); log_u((ULONGLONG)g_period[1]); log_s(" frames (smart mode)")); }
@@ -315,7 +340,7 @@ static void run_line(char *p)
 }
 static int run_file(const WCHAR *path, int del)
 {
-    static char buf[2048]; DWORD n = 0; char *p, *e; HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    static char buf[16384]; DWORD n = 0; char *p, *e; HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (h == INVALID_HANDLE_VALUE) return 0;
     ReadFile(h, buf, sizeof buf - 1, &n, NULL); CloseHandle(h); buf[n] = 0;
     if (del) DeleteFileW(path);
@@ -336,7 +361,7 @@ static DWORD WINAPI worker(LPVOID arg)
             if (g_init_orig && g_reset_orig) { stagger_set("2,8,16"); smart_set("1"); }   /* built-in defaults; KCDPerf.ini lines come after and win */
         }
     } else LOG(log_s("this build of the game is not supported: shadow patch off"));
-    run_file(g_ini_path, 0);
+    run_file(g_ini_path, 0); settings_log();
     for (;;) { Sleep(200); run_file(g_cmd_path, 1); }
 }
 BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved)

@@ -19,7 +19,15 @@ case "$1 $2" in
 esac
 exit 1
 P
-chmod 755 "$T/bin/pgrep"
+cat > "$T/bin/nvidia-smi" <<'P'
+#!/bin/bash
+[ -e "$FAKE/nvidia" ] && cat "$FAKE/nvidia" || exit 9
+P
+chmod 755 "$T/bin/pgrep" "$T/bin/nvidia-smi"
+amd() {  # fake AMD card NUMBER with MB of video memory
+  mkdir -p "$T/fake/sys/class/drm/card$1/device"; echo $(($2 * 1048576)) > "$T/fake/sys/class/drm/card$1/device/mem_info_vram_total"
+}
+model() { mkdir -p "$T/fake/sys/class/dmi/id"; echo "$1" > "$T/fake/sys/class/dmi/id/product_name"; }
 
 setup() {  # fresh fake home: Steam root + second library holding the game and its prefix
   rm -rf "$T/h" "$T/lib2" "$T/fake"; mkdir -p "$T/fake"
@@ -45,10 +53,10 @@ setup() {  # fresh fake home: Steam root + second library holding the game and i
   cp -p "$REG" "$T/fake/reg.orig"; cp -p "$LC1" "$T/fake/lc1.orig"; cp -p "$LC2" "$T/fake/lc2.orig"
 }
 run() {  # run SCRIPT [args]; stdin from $IN if set; output in $T/out, status in RC
-  env -u DISPLAY -u WAYLAND_DISPLAY HOME="$H" PATH="$T/bin:$PATH" FAKE="$T/fake" KCP_TERM=1 bash "$@" < "${IN:-/dev/null}" > "$T/out" 2>&1; RC=$?
+  env -u DISPLAY -u WAYLAND_DISPLAY HOME="$H" PATH="$T/bin:$PATH" FAKE="$T/fake" KCP_SYS="$T/fake/sys" KCP_TERM=1 bash "$@" < "${IN:-/dev/null}" > "$T/out" 2>&1; RC=$?
 }
 run_tty() {  # same with a terminal (script), answers in $1
-  local cmd; printf -v cmd '%q ' env -u DISPLAY -u WAYLAND_DISPLAY HOME="$H" PATH="$T/bin:$PATH" FAKE="$T/fake" KCP_TERM=1 bash "$@"
+  local cmd; printf -v cmd '%q ' env -u DISPLAY -u WAYLAND_DISPLAY HOME="$H" PATH="$T/bin:$PATH" FAKE="$T/fake" KCP_SYS="$T/fake/sys" KCP_TERM=1 bash "$@"
   { sleep 1; printf '%s\n' "$ANSWER"; sleep 3; } | script -qec "$cmd" /dev/null > "$T/out" 2>&1; RC=$?
 }
 cat > "$T/lo.py" <<'P'
@@ -170,6 +178,31 @@ setup; for f in KCDWater.asi KCDDLSS.asi KCDGrassFix.asi.off; do echo x > "$B/$f
 check "installed, the others untouched" '[ $RC = 0 ] && [ -f "$B/KCDPerf.asi" ] && [ "$(cat "$B/KCDWater.asi")" = x ] && [ "$(cat "$B/KCDDLSS.asi")" = x ] && [ "$(cat "$B/KCDGrassFix.asi.off")" = x ]'
 run "$GAME/CPUPerformancePatch-Uninstall.sh"
 check "uninstall: the others, loader, prefix line and launch option kept" '[ $RC = 0 ] && [ ! -e "$B/KCDPerf.asi" ] && [ "$(cat "$B/KCDWater.asi")" = x ] && [ "$(cat "$B/KCDDLSS.asi")" = x ] && [ "$(cat "$B/KCDGrassFix.asi.off")" = x ] && [ -f "$B/version.dll" ] && [ "$(regline)" = 1 ] && [ "$(lo "$LC1")" = "$WANT" ]'
+
+echo "17. optional part: no question"
+KEEPOFF='grep -q "^KeepTextures = 0" "$B/KCDPerf.ini"'; KEEPON='[ "$(grep -ciE "^(keeptextures|trim)" "$B/KCDPerf.ini")" = 1 ] && tail -n 1 "$B/KCDPerf.ini" | tr -d "\r" | grep -qx "KeepTextures = 1"'
+setup; amd 0 16368; run "$PKG/Install-Linux-SteamDeck.sh"
+check "no terminal: off, says how to turn it on" '[ $RC = 0 ] && eval "$KEEPOFF" && grep -q "off. To turn it on: KeepTextures = 1" "$T/out"'
+setup; printf 'FarShadows = 1\r\nkeeptextures=1\r\n' > "$B/KCDPerf.ini"; amd 0 16368; run "$PKG/Install-Linux-SteamDeck.sh"
+check "already on (new name, small letters)" 'grep -q "already on" "$T/out" && ! grep -q QUESTION "$T/out"'
+setup; echo "trim 0" > "$B/KCDPerf.ini"; amd 0 16368; run "$PKG/Install-Linux-SteamDeck.sh"
+check "already on (first name: trim 0)" 'grep -q "already on" "$T/out" && [ "$(cat "$B/KCDPerf.ini")" = "trim 0" ]'
+if command -v script >/dev/null; then
+  ask() { ANSWER=$1; run_tty "$PKG/Install-Linux-SteamDeck.sh"; }
+  for d in Jupiter Galileo; do setup; model $d; amd 0 16384; ask y; check "Steam Deck ($d): off, no question" 'eval "$KEEPOFF" && grep -q "off (Steam Deck)" "$T/out" && ! grep -q QUESTION "$T/out"'; done
+  setup; amd 0 4096; ask y; check "4 GB card: off, no question" 'eval "$KEEPOFF" && grep -q "this one has 4 GB" "$T/out" && ! grep -q QUESTION "$T/out"'
+  echo "18. optional part: the question"
+  setup; model "ROG Ally"; amd 0 512; amd 1 8176; ask y; check "8 GB card (second one), Y: on, says tight" 'eval "$KEEPON" && grep -q "has 8 GB. That is tight at 1080p and not enough at 4K" "$T/out"'
+  check "all other lines of the file unchanged" '[ "$(diff "$PKG/install/KCDPerf.ini" "$B/KCDPerf.ini" | grep -c "^[<>]")" = 2 ] && [ ! -e "$B/KCDPerf.ini.tmp" ]'
+  setup; amd 0 8176; ask n; check "8 GB card, N: off" 'cmp -s "$B/KCDPerf.ini" "$PKG/install/KCDPerf.ini" && grep -q "loaded: off" "$T/out"'
+  setup; amd 0 16368; ask Y; check "16 GB card, Y: on" 'eval "$KEEPON" && grep -q "has 16 GB, that is enough" "$T/out"'
+  setup; echo 12282 > "$T/fake/nvidia"; ask yes; check "NVIDIA 12 GB, yes: on" 'eval "$KEEPON" && grep -q "has 12 GB, that is enough" "$T/out"'
+  setup; echo 6144 > "$T/fake/nvidia"; ask y; check "NVIDIA 6 GB: off, no question" 'eval "$KEEPOFF" && ! grep -q QUESTION "$T/out"'
+  setup; ask y; check "memory unknown: asks, says so" 'eval "$KEEPON" && grep -q "could not be read" "$T/out"'
+  setup; printf 'smart 1\r\nstagger 2,4,16\r\ntrim 1\r\n' > "$B/KCDPerf.ini"; amd 0 16368; ask y
+  check "old settings file, Y: trim replaced, the rest kept" 'eval "$KEEPON" && grep -q "^stagger 2,4,16" "$B/KCDPerf.ini"'
+  setup; amd 0 16368; ANSWER=$'x\n\nn'; run_tty "$PKG/Install-Linux-SteamDeck.sh"; check "other keys: asks again, then N: off" 'eval "$KEEPOFF" && [ "$(grep -o "Turn it on" "$T/out" | wc -l)" = 3 ]'
+fi
 
 echo
 echo "passed $PASS, failed $FAIL"
