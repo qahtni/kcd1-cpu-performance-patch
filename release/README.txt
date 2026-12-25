@@ -64,9 +64,9 @@ INSTALL (WINDOWS)
 2. Double-click Install-Windows.bat in the extracted folder.
 3. If your graphics card has 8 GB or more, it asks if you want to keep
    textures loaded (part 2 above). Press Y or N.
-It finds the game in your Steam libraries and copies KCDPerf.asi,
-KCDPerf.ini and version.dll (also as dinput8.dll) to Bin\Win64. If it can't
-find the game, drag the game folder onto Install-Windows.bat. Windows needs
+It finds Steam, GOG and Epic copies of the game and puts KCDPerf.asi,
+KCDPerf.ini and version.dll (also as dinput8.dll) next to KingdomCome.exe:
+Bin\Win64, on Epic Bin\Win64MasterMasterEpicPGO. If it can't find the game, drag the game folder onto Install-Windows.bat. Windows needs
 no launch options.
 
 INSTALL ON STEAM DECK / LINUX
@@ -81,8 +81,8 @@ INSTALL ON STEAM DECK / LINUX
    textures loaded (part 2 above). Type Y or N. On the Steam Deck there is
    no question and this part stays off.
 It finds the game in every Steam library (SD card included, also Flatpak
-Steam) and in ~/Games (Heroic, Lutris), copies the three files to Bin/Win64
-and tells Proton to load version.dll from the game folder. Proton prefers
+Steam), in Heroic and in ~/Games, copies the three files to Bin/Win64 (on Epic
+Bin/Win64MasterMasterEpicPGO) and tells Proton to load version.dll from the game folder. Proton prefers
 its own built-in version.dll otherwise, and the patch would not load. It
 does that in two places:
 - the game's launch options in Steam get WINEDLLOVERRIDES="version=n,b" in
@@ -100,7 +100,8 @@ INSTALL BY HAND (NO SCRIPT)
 To open the game folder: in Steam, right-click Kingdom Come: Deliverance >
 Manage > Browse local files.
 1. Copy install\KCDPerf.asi, install\KCDPerf.ini and install\version.dll
-   into Bin\Win64 (the folder with KingdomCome.exe).
+   into Bin\Win64, on Epic Bin\Win64MasterMasterEpicPGO (the folder with
+   KingdomCome.exe).
 2. Windows only: copy version.dll a second time and name the copy
    dinput8.dll.
 3. Steam Deck / Linux only: set the game's launch options to

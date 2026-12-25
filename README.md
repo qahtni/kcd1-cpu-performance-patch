@@ -45,9 +45,9 @@ On the Windows PC at Very High, frames slower than 16.7 ms went from about 830 t
 
 ## Install
 
-- **Windows:** extract the archive anywhere and double-click **Install-Windows.bat**. It finds the game in your Steam libraries; if it can't, drag the game folder onto it. If the graphics card has 8 GB or more it asks about part 2 (Y or N).
+- **Windows:** extract the archive anywhere and double-click **Install-Windows.bat**. It finds Steam, GOG and Epic copies of the game; if it can't, drag the game folder onto it. If the graphics card has 8 GB or more it asks about part 2 (Y or N).
 - **Steam Deck / Linux:** extract the archive, exit Steam, open a terminal in the extracted folder and run `bash Install-Linux-SteamDeck.sh`. It copies the files and sets the launch option and the Proton prefix override. If the graphics card has 8 GB or more it asks about part 2, except on the Steam Deck.
-- **By hand:** copy `install\KCDPerf.asi`, `install\KCDPerf.ini` and `install\version.dll` into `Bin\Win64` (the folder with `KingdomCome.exe`). Windows only: copy `version.dll` a second time as `dinput8.dll`. Steam Deck / Linux only: set the launch options to `WINEDLLOVERRIDES="version=n,b" %command%`.
+- **By hand:** copy `install\KCDPerf.asi`, `install\KCDPerf.ini` and `install\version.dll` into `Bin\Win64`, on Epic `Bin\Win64MasterMasterEpicPGO` (the folder with `KingdomCome.exe`). Windows only: copy `version.dll` a second time as `dinput8.dll`. Steam Deck / Linux only: set the launch options to `WINEDLLOVERRIDES="version=n,b" %command%`.
 
 After starting the game, `Bin\Win64\KCDPerf.log` has a line `settings: FarShadows on, FarShadowFrames 2,8,16, KeepTextures off` (or `on`). The full instructions are in `README.txt` inside the archive.
 

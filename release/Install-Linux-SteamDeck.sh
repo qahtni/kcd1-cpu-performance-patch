@@ -33,7 +33,21 @@ UAL_SHA=@UAL_SHA@   # install/version.dll
 LINE='"version"="native,builtin"'
 die() { echo; echo "ERROR: $*"; echo "Nothing more was changed."; exit 1; }
 sha() { sha256sum "$1" | cut -d' ' -f1; }
-is_game() { [ -f "$1/Bin/Win64/KingdomCome.exe" ]; }
+sub() { find "$1" -maxdepth 1 -type d -iname "$2" 2>/dev/null | head -n 1; }   # folder by name, any case (GOG has "bin")
+bin_dir() {  # the folder in Bin that holds KingdomCome.exe (its name differs: Win64, on Epic Win64MasterMasterEpicPGO)
+  # more than one: the known names win, Epic's first (some have a copy of it named Win64); the others are backups
+  local b l; b=$(sub "$1" bin); [ -n "$b" ] || return 1
+  l=$(find "$b" -mindepth 2 -maxdepth 2 -type f -iname kingdomcome.exe -printf '%h\n' 2>/dev/null | sort); [ -n "$l" ] || return 1
+  { grep -i '/win64mastermasterepicpgo$' <<< "$l"; grep -i '/win64$' <<< "$l"; echo "$l"; } | head -n 1
+}
+is_game() { bin_dir "$1" >/dev/null; }
+heroic_dirs() {  # install folders of the Epic and GOG games in Heroic (native and Flatpak)
+  local c
+  for c in "$HOME/.config/heroic" "$HOME/.var/app/com.heroicgameslauncher.hgl/config/heroic"; do
+    cat "$c/legendaryConfig/legendary/installed.json" "$c/gog_store/installed.json" 2>/dev/null |
+      grep -oE '"install_path"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/^.*:[[:space:]]*"//; s/"$//'
+  done
+}
 steam_libs() {  # every Steam library folder, one per line
   local r
   for r in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.steam/root" \
@@ -46,7 +60,9 @@ find_game() {  # candidate game folders, one per line
   local d lib
   for d in "$SELF/../.." "$SELF"; do is_game "$d" && { (cd "$d" && pwd -P); return; }; done
   steam_libs | while IFS= read -r lib; do d=$lib/steamapps/common/KingdomComeDeliverance; is_game "$d" && (cd "$d" && pwd -P); done
-  find "$HOME/Games" -maxdepth 6 -type f -path '*/Bin/Win64/KingdomCome.exe' 2>/dev/null | sed 's|/Bin/Win64/KingdomCome.exe$||'
+  heroic_dirs | while IFS= read -r d; do is_game "$d" && (cd "$d" && pwd -P); done
+  find "$HOME/Games" -maxdepth 6 -type f -ipath '*/bin/*/kingdomcome.exe' -printf '%h\n' 2>/dev/null |
+    while IFS= read -r d; do d=$(dirname "$(dirname "$d")"); is_game "$d" && (cd "$d" && pwd -P); done
 }
 steam_roots() {  # Steam installs (not libraries), each once
   local r
@@ -119,7 +135,7 @@ keep_textures() {  # the optional part: off, unless the user says yes
     echo "Keep textures loaded: off. It needs a graphics card with 8 GB, this one has $gb GB."; return
   fi
   if [ ! -t 0 ]; then
-    echo "Keep textures loaded: off. To turn it on: KeepTextures = 1 in Bin/Win64/KCDPerf.ini."; return
+    echo "Keep textures loaded: off. To turn it on: KeepTextures = 1 in $BN/KCDPerf.ini."; return
   fi
   echo
   echo "QUESTION: KEEP TEXTURES LOADED?"
@@ -139,13 +155,13 @@ keep_textures() {  # the optional part: off, unless the user says yes
       n|N|no|No|NO) echo "Keep textures loaded: off."; break;;
     esac
   done
-  echo "To change it later: KeepTextures = 0 or 1 in Bin/Win64/KCDPerf.ini."
+  echo "To change it later: KeepTextures = 0 or 1 in $BN/KCDPerf.ini."
 }
 
 SELF=$(cd "$(dirname "$0")" && pwd -P)
 echo "CPU Performance Patch BETA 1 - install"
 if [ $# -ge 1 ]; then
-  is_game "$1" || die "No Kingdom Come: Deliverance in $1 (it needs Bin/Win64/KingdomCome.exe)."
+  is_game "$1" || die "No Kingdom Come: Deliverance in $1 (it is the folder with Bin, Data and Engine)."
   GAME=$(cd "$1" && pwd -P)
 else
   mapfile -t found < <(find_game | awk '!seen[$0]++')
@@ -163,7 +179,7 @@ else
   fi
 fi
 echo "Game folder: $GAME"
-B=$GAME/Bin/Win64
+B=$(bin_dir "$GAME"); BN=${B#"$GAME"/}
 pgrep -f '[K]ingdomCome\.exe' >/dev/null && die "The game is running. Close it first."
 [ -f "$SELF/install/KCDPerf.asi" ] && [ -f "$SELF/install/KCDPerf.ini" ] && [ -f "$SELF/install/version.dll" ] || die "The install folder is missing from $SELF."
 [ "$(sha "$SELF/install/KCDPerf.asi")" = "$ASI_SHA" ] || die "install/KCDPerf.asi is damaged. Download the mod again."
@@ -171,20 +187,20 @@ pgrep -f '[K]ingdomCome\.exe' >/dev/null && die "The game is running. Close it f
 
 # 1. The two files next to KingdomCome.exe
 cp -f "$SELF/install/KCDPerf.asi" "$B/KCDPerf.asi" || die "Could not copy KCDPerf.asi to $B."
-echo "Plugin: Bin/Win64/KCDPerf.asi copied."
+echo "Plugin: $BN/KCDPerf.asi copied."
 if [ -e "$B/KCDPerf.ini" ]; then
-  echo "Settings: Bin/Win64/KCDPerf.ini is already there. Kept."
+  echo "Settings: $BN/KCDPerf.ini is already there. Kept."
 else
   cp -f "$SELF/install/KCDPerf.ini" "$B/KCDPerf.ini" || die "Could not copy KCDPerf.ini to $B."
-  echo "Settings: Bin/Win64/KCDPerf.ini copied."
+  echo "Settings: $BN/KCDPerf.ini copied."
 fi
 if [ -e "$B/version.dll" ] && [ "$(sha "$B/version.dll")" != "$UAL_SHA" ]; then
-  echo "Loader: Bin/Win64/version.dll is already there and is a different file. Left alone."
-  echo "        If it is an ASI loader, the patch loads through it. Check Bin/Win64/KCDPerf.log after a start."
+  echo "Loader: $BN/version.dll is already there and is a different file. Left alone."
+  echo "        If it is an ASI loader, the patch loads through it. Check $BN/KCDPerf.log after a start."
 else
   cp -f "$SELF/install/version.dll" "$B/version.dll" || die "Could not copy version.dll to $B."
   cp -f "$SELF/install/Ultimate-ASI-Loader-LICENSE.txt" "$B/Ultimate-ASI-Loader-LICENSE.txt" 2>/dev/null
-  echo "Loader: Bin/Win64/version.dll copied (Ultimate ASI Loader)."
+  echo "Loader: $BN/version.dll copied (Ultimate ASI Loader)."
 fi
 
 # 2. Proton: let it load version.dll from the game folder (Wine prefers its own copy otherwise)
@@ -253,5 +269,5 @@ cp -f "$SELF/Uninstall-Linux-SteamDeck.sh" "$GAME/CPUPerformancePatch-Uninstall.
 # 4. The optional part
 keep_textures
 echo
-echo "Done. Start the game. Bin/Win64/KCDPerf.log then says \"FarShadows on\". Settings: Bin/Win64/KCDPerf.ini (a text file)."
+echo "Done. Start the game. $BN/KCDPerf.log then says \"FarShadows on\". Settings: $BN/KCDPerf.ini (a text file)."
 echo "If that file does not appear, the loader did not start: see README.txt."
