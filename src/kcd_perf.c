@@ -31,6 +31,10 @@
                                      * lod's static casters come from the engine shadow cache (r_ShadowsCache); written every frame
                                      * at WHGame.dll+0x381d6f before the hooked call */
 
+#ifdef _MSC_VER
+int _fltused = 0;
+#endif
+
 void *memcpy(void *d, const void *s, size_t n) { BYTE *a = d; const BYTE *b = s; while (n--) *a++ = *b++; return d; }
 void *memset(void *d, int c, size_t n) { BYTE *a = d; while (n--) *a++ = (BYTE)c; return d; }
 static int same(const BYTE *a, const BYTE *b, SIZE_T n) { while (n--) if (*a++ != *b++) return 0; return 1; }
