@@ -4,8 +4,8 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p out
-x86_64-w64-mingw32-gcc -O2 -s -Wall -Wextra -ffreestanding -fno-builtin -fno-stack-protector \
-  -fno-asynchronous-unwind-tables -fno-tree-loop-distribute-patterns -fno-ident -mno-stack-arg-probe \
+x86_64-w64-mingw32-gcc -O2 -s -Wall -Wextra -ffreestanding -fno-builtin -fno-strict-aliasing -fno-stack-protector \
+  -fasynchronous-unwind-tables -fno-tree-loop-distribute-patterns -fno-ident -mno-stack-arg-probe \
   -shared -nostdlib -nostartfiles -Wl,-e,DllMain -Wl,--dynamicbase,--nxcompat,--high-entropy-va \
   -Wl,--no-insert-timestamp -Wl,--image-base,0x2a8030000 -o out/KCDPerf.asi kcd_perf.c -lkernel32
 ls -l out/KCDPerf.asi; sha256sum out/KCDPerf.asi
